@@ -1,7 +1,9 @@
-
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+
+pytestmark = pytest.mark.usefixtures("database")
 
 client = TestClient(app)
 
@@ -26,8 +28,9 @@ def test_day_view_tomorrow_after_saturday() -> None:
     response = client.get("/groups/0401/1003/day", params={"date_str": "2026-11-14"})
     assert response.status_code == 200
     body = response.json()
-    assert body["tomorrow"]["date"] == "2026-11-15"
-    assert body["tomorrow"]["weekday_index"] == 7
+    assert body["tomorrow"]["date"] == "2026-11-16"
+    assert body["tomorrow"]["weekday_index"] == 1
+    assert body["tomorrow"]["parity"] == "even"
 
 
 def test_day_view_tomorrow_after_sunday_is_next_monday() -> None:
