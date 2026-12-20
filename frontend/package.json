@@ -1,0 +1,55 @@
+{
+  "name": "tsutmb-rasp-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "lint": "tsc -b --noEmit && stylelint \"src/**/*.{css,scss}\" && eslint .",
+    "format": "tsc -b --noEmit && stylelint \"src/**/*.{css,scss}\" --fix && eslint . --fix && prettier --write .",
+    "spell": "cspell",
+    "prepare": "cd .. && node frontend/node_modules/husky/bin.js"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.3",
+    "@commitlint/config-conventional": "21.2.3",
+    "@cspell/dict-ru_ru": "2.3.4",
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "cspell": "10.4.0",
+    "eslint": "10.12.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-import-x": "^4.18.1",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-perfectionist": "5.12.1",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-sonarjs": "4.2.2",
+    "eslint-plugin-unicorn": "78.0.0",
+    "globals": "17.13.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.10",
+    "stylelint": "17.16.0",
+    "stylelint-config-concentric-order": "5.5.0",
+    "stylelint-config-standard-scss": "17.0.0",
+    "stylelint-order": "8.1.2",
+    "typescript": "~5.7.2",
+    "typescript-eslint": "8.71.2",
+    "vite": "^6.0.5"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": "eslint --fix",
+    "*.{css,scss}": "stylelint --fix",
+    "*.{ts,tsx,js,jsx,json,md,html,scss,css}": "prettier --write"
+  }
+}
