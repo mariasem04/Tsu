@@ -132,6 +132,8 @@ def _day_out(session: Session, group_code: str, d: date) -> DayOut:
 def build_day_view(session: Session, group: Group, selected: date) -> DayViewOut:
     parity = parity_for_date(session, selected)
     tomorrow = selected + timedelta(days=1)
+    if tomorrow.weekday() == 6:
+        tomorrow += timedelta(days=1)
     monday = selected - timedelta(days=selected.weekday())
     week = [_day_out(session, group.group_code, monday + timedelta(days=i)) for i in range(6)]
     return DayViewOut(
