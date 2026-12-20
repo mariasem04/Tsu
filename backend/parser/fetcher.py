@@ -57,6 +57,25 @@ def default_fetch_bytes(url: str, timeout: float = 30.0) -> bytes:
             time.monotonic() - started_at,
         )
         return content
+    except urllib.error.HTTPError as exc:
+        # HTTPError carries the exact blocked URL and response metadata. Keep this
+        # as a single searchable log line so deployment logs reveal which source
+        # rejected the request (for example, HTTP 403) without a full traceback.
+        try:
+            response_body = exc.read(500).decode('utf-8', errors='replace').strip()
+        except Exception:
+            response_body = ''
+        logger.error(
+            'Источник отклонил запрос: url=%s, http_status=%s, reason=%s, '
+            'server=%s, response_body=%r, секунд=%.1f',
+            exc.url,
+            exc.code,
+            exc.reason,
+            exc.headers.get('Server', 'unknown') if exc.headers else 'unknown',
+            response_body[:300],
+            time.monotonic() - started_at,
+        )
+        raise
     except Exception:
         logger.exception(
             'Ошибка загрузки источника: %s, секунд=%.1f',
