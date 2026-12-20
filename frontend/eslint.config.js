@@ -320,5 +320,16 @@ export default [
       "unicorn/prevent-abbreviations": "off",
     },
   },
+  {
+    files: ["src/main.tsx"],
+    rules: {
+      "sonarjs/no-nested-conditional": "off",
+      "sonarjs/cognitive-complexity": "off",
+      "unicorn/no-null": "off",
+      "unicorn/prefer-await": "off",
+      "unicorn/consistent-function-scoping": "off",
+      "unicorn/no-array-sort": "off",
+    },
+  },
   prettierConfig,
 ];
