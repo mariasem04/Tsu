@@ -17,7 +17,11 @@ from backend.parser.pdf_backend import open_pdf
 INSTITUTE_SCHEDULE_ROOT_URL = (
     'https://www.tsutmb.ru/institutes/culture/obuchenie/raspisanie/raspisanie-uchebnyix-zanyatij/'
 )
-USER_AGENT = 'tsutmb-rasp-parser/1.0'
+USER_AGENT = (
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+    'AppleWebKit/537.36 (KHTML, like Gecko) '
+    'Chrome/131.0.0.0 Safari/537.36'
+)
 IGNORED_PDF_SUBSTRINGS = ('korpor_standart', 'politika_konfid')
 GROUP_CODE_PATTERN = re.compile(r'\d{4}\s*/\s*\d{4}')
 FILENAME_GROUP_PATTERN = re.compile(r'(\d{4})[-_](\d{4})')
@@ -43,7 +47,18 @@ class DiscoveredPdfLink:
 
 
 def default_fetch_bytes(url: str, timeout: float = 30.0) -> bytes:
-    request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+    request = urllib.request.Request(
+        url,
+        headers={
+            'User-Agent': USER_AGENT,
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,'
+            'application/pdf,*/*;q=0.8',
+            'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
+            'Accept-Encoding': 'identity',
+            'Connection': 'keep-alive',
+            'Referer': 'https://www.tsutmb.ru/',
+        },
+    )
     started_at = time.monotonic()
     logger.info('Загрузка источника: %s', url)
     try:
