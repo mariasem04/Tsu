@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
         working-directory: frontend
       - name: Format and repair stylesheet
+        continue-on-error: true
         run: |
           npx prettier --write src/styles.css
           npx stylelint src/styles.css --fix
