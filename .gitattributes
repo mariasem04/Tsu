@@ -1,0 +1,33 @@
+* text=auto eol=lf
+*.py text
+*.toml text
+*.txt text
+*.js text
+*.jsx text
+*.ts text
+*.tsx text
+*.html text
+*.css text
+*.scss text
+*.json text
+*.md text
+*.yml text
+*.yaml text
+*.sh text eol=lf
+.gitignore text
+.gitattributes text
+*.svg text
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
