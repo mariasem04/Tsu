@@ -1,7 +1,10 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.app.services.room_occupancy import normalize_room_code
+
+pytestmark = pytest.mark.usefixtures("database")
 
 client = TestClient(app)
 
