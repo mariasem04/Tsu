@@ -1,0 +1,29 @@
+{
+  "plugins": ["stylelint-order"],
+  "extends": ["stylelint-config-standard-scss", "stylelint-config-concentric-order"],
+  "rules": {
+    "at-rule-no-unknown": null,
+    "scss/at-rule-no-unknown": true,
+    "scss/dollar-variable-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$",
+    "scss/at-mixin-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$",
+    "scss/percent-placeholder-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$",
+    "scss/at-function-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*$",
+    "scss/declaration-nested-properties": "never",
+    "scss/at-mixin-argumentless-call-parentheses": "always",
+    "scss/at-extend-no-missing-placeholder": true,
+    "scss/comment-no-empty": true,
+    "scss/double-slash-comment-whitespace-inside": "always",
+    "scss/no-global-function-names": true,
+    "scss/operator-no-newline-after": null,
+    "scss/operator-no-newline-before": null,
+    "scss/operator-no-unspaced": true,
+    "selector-class-pattern": "^([a-z][a-z0-9]*)(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$",
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global"]
+      }
+    ],
+    "no-descending-specificity": null
+  }
+}
