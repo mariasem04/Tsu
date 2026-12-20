@@ -11,9 +11,12 @@ from backend.parser.fetcher import (
     collect_institute_pdfs,
 )
 from backend.parser.models import (
+    BellScheduleData,
+    BuildingsData,
     DeferredCellRecord,
     LessonRecord,
     ParseSummary,
+    WeekGridData,
 )
 from backend.parser.pdf_parser import parse_schedule_pdf
 from backend.parser.qa_report import build_group_summaries, build_qa_report
@@ -86,14 +89,19 @@ def run_parser_pipeline(
         )
 
     logger.info('Получение сетки недель института и сверка сеток')
-    week_grid = collect_week_grid(
-        raw_dir=raw_dir,
-        institute_url=weeks_url,
-        other_sources=other_week_sources,
-        fetcher=fetcher,
-        force_download=force_download,
-        collected_at=timestamp,
-    )
+    try:
+        week_grid = collect_week_grid(
+            raw_dir=raw_dir,
+            institute_url=weeks_url,
+            other_sources=other_week_sources,
+            fetcher=fetcher,
+            force_download=force_download,
+            collected_at=timestamp,
+        )
+    except Exception as exc:
+        logger.warning('Сетка недель недоступна: %s. Продолжается разбор локальных данных', exc)
+        week_grid = WeekGridData(source_url=weeks_url, collected_at=timestamp)
+
     logger.info(
         'Сетка недель обработана: интервалов=%d, аномалий=%d, расхождений=%d',
         len(week_grid.intervals),
@@ -101,20 +109,32 @@ def run_parser_pipeline(
         len(week_grid.discrepancies),
     )
     logger.info('Получение времени звонков и сведений о корпусах')
-    bell_schedule = collect_bell_schedule(
-        raw_dir=raw_dir,
-        source_url=bells_url,
-        fetcher=fetcher,
-        force_download=force_download,
-        collected_at=timestamp,
-    )
-    buildings = collect_buildings(
-        raw_dir=raw_dir,
-        source_url=buildings_url,
-        fetcher=fetcher,
-        force_download=force_download,
-        collected_at=timestamp,
-    )
+    try:
+        bell_schedule = collect_bell_schedule(
+            raw_dir=raw_dir,
+            source_url=bells_url,
+            fetcher=fetcher,
+            force_download=force_download,
+            collected_at=timestamp,
+        )
+    except Exception as exc:
+        logger.warning('Расписание звонков недоступно: %s. Время пар не будет подставлено', exc)
+        bell_schedule = BellScheduleData(source_url=bells_url, collected_at=timestamp)
+
+    try:
+        buildings = collect_buildings(
+            raw_dir=raw_dir,
+            source_url=buildings_url,
+            fetcher=fetcher,
+            force_download=force_download,
+            collected_at=timestamp,
+        )
+    except Exception as exc:
+        logger.warning(
+            'Справочник корпусов недоступен: %s. Адреса корпусов не будут подставлены',
+            exc,
+        )
+        buildings = BuildingsData(source_url=buildings_url, collected_at=timestamp)
     logger.info(
         'Справочники обработаны: пар=%d, корпусов=%d',
         len(bell_schedule.slots),

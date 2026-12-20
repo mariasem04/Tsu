@@ -428,6 +428,43 @@ def build_rejected_files(source_files: list[SourceFileMeta]) -> list[RejectedFil
     return rejected
 
 
+def collect_local_pdfs(
+    pdf_dir: Path,
+    collected_at: datetime | None = None,
+) -> list[SourceFileMeta]:
+    timestamp = collected_at or datetime.now(timezone.utc)
+    source_files: list[SourceFileMeta] = []
+    for pdf_path in sorted(pdf_dir.glob('*.pdf')):
+        stem = pdf_path.stem
+        group_match = FILENAME_GROUP_PATTERN.search(stem)
+        group_code = (
+            f'{group_match.group(1)}/{group_match.group(2)}'
+            if group_match
+            else _normalize_whitespace(stem)
+        )
+        file_id = f'local_{re.sub(r"[^A-Za-z0-9_-]+", "_", stem)}'
+        raw_bytes = pdf_path.read_bytes()
+        status, error_reason, page_count = inspect_pdf_file(pdf_path)
+        source_files.append(
+            SourceFileMeta(
+                file_id=file_id,
+                faculty='Локальный импорт',
+                faculty_slug='local',
+                education_level='не указано',
+                group_code=group_code,
+                source_url=f'local://{pdf_path.name}',
+                local_filename=pdf_path.name,
+                collected_at=timestamp,
+                status=status,
+                error_reason=error_reason,
+                sha256=compute_sha256(raw_bytes),
+                file_size_bytes=len(raw_bytes),
+                page_count=page_count,
+            )
+        )
+    return source_files
+
+
 def collect_institute_pdfs(
     raw_dir: Path,
     root_url: str = INSTITUTE_SCHEDULE_ROOT_URL,
@@ -443,36 +480,54 @@ def collect_institute_pdfs(
     timestamp = collected_at or datetime.now(timezone.utc)
 
     root_html_path = pages_dir / 'raspisanie_uchebnyix_zanyatij.html'
-    if root_html_path.exists() and not force_download:
-        root_html = root_html_path.read_text(encoding='utf-8')
-    else:
-        root_html = default_fetch_html(root_url, loader)
-        root_html_path.write_text(root_html, encoding='utf-8')
-
-    faculties = discover_faculty_pages(root_html, root_url)
-    discovered_links: list[DiscoveredPdfLink] = []
-    for faculty in faculties:
-        faculty_html_path = pages_dir / f'faculty_{faculty.slug}.html'
-        if faculty_html_path.exists() and not force_download:
-            faculty_html = faculty_html_path.read_text(encoding='utf-8')
+    try:
+        if root_html_path.exists() and not force_download:
+            root_html = root_html_path.read_text(encoding='utf-8')
         else:
-            faculty_html = default_fetch_html(faculty.url, loader)
-            faculty_html_path.write_text(faculty_html, encoding='utf-8')
-        discovered_links.extend(
-            extract_full_time_pdf_links(
-                html=faculty_html,
-                base_url=faculty.url,
-                faculty=faculty.name,
-                faculty_slug=faculty.slug,
-            )
-        )
+            root_html = default_fetch_html(root_url, loader)
+            root_html_path.write_text(root_html, encoding='utf-8')
 
-    source_files = download_and_validate_pdfs(
-        links=discovered_links,
-        pdf_dir=pdfs_dir,
-        fetcher=loader,
-        force_download=force_download,
-        collected_at=timestamp,
-    )
+        faculties = discover_faculty_pages(root_html, root_url)
+        discovered_links: list[DiscoveredPdfLink] = []
+        for faculty in faculties:
+            faculty_html_path = pages_dir / f'faculty_{faculty.slug}.html'
+            if faculty_html_path.exists() and not force_download:
+                faculty_html = faculty_html_path.read_text(encoding='utf-8')
+            else:
+                faculty_html = default_fetch_html(faculty.url, loader)
+                faculty_html_path.write_text(faculty_html, encoding='utf-8')
+            discovered_links.extend(
+                extract_full_time_pdf_links(
+                    html=faculty_html,
+                    base_url=faculty.url,
+                    faculty=faculty.name,
+                    faculty_slug=faculty.slug,
+                )
+            )
+        source_files = download_and_validate_pdfs(
+            links=discovered_links,
+            pdf_dir=pdfs_dir,
+            fetcher=loader,
+            force_download=force_download,
+            collected_at=timestamp,
+        )
+    except Exception as exc:
+        logger.warning(
+            'Не удалось получить расписание с сайта (%s). Проверяются локальные PDF в %s',
+            exc,
+            pdfs_dir,
+        )
+        source_files = collect_local_pdfs(pdfs_dir, collected_at=timestamp)
+        if not source_files:
+            raise RuntimeError(
+                'Сайт расписаний недоступен, а локальные PDF не найдены в data/raw/pdfs'
+            ) from exc
+
     rejected_files = build_rejected_files(source_files)
+    logger.info(
+        'Источники расписания подготовлены: файлов=%d, локально=%d, отклонено=%d',
+        len(source_files),
+        sum(1 for item in source_files if item.source_url.startswith('local://')),
+        len(rejected_files),
+    )
     return source_files, rejected_files
