@@ -130,7 +130,10 @@ def run_parser_pipeline(
             collected_at=timestamp,
         )
     except Exception as exc:
-        logger.warning('Справочник корпусов недоступен: %s. Адреса корпусов не будут подставлены', exc)
+        logger.warning(
+            'Справочник корпусов недоступен: %s. Адреса корпусов не будут подставлены',
+            exc,
+        )
         buildings = BuildingsData(source_url=buildings_url, collected_at=timestamp)
     logger.info(
         'Справочники обработаны: пар=%d, корпусов=%d',
