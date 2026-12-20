@@ -1,0 +1,30 @@
+name: Format frontend source
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  format-tsx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Format and repair TypeScript
+        continue-on-error: true
+        run: |
+          npx prettier --write src/main.tsx
+          npx eslint src/main.tsx --fix
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted-frontend-source
+          path: frontend/src/main.tsx
+          if-no-files-found: error
+          retention-days: 1
