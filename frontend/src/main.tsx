@@ -1,4 +1,4 @@
-import {FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
+import {type FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
 
 import {createRoot} from "react-dom/client";
 
@@ -230,7 +230,7 @@ function roomLabel(room: Room | null) {
   );
 }
 
-function Parity({label, value}: {value: Parity; label: string}) {
+function Parity({label, value}: Readonly<{value: Parity; label: string}>) {
   return (
     <span
       className={
