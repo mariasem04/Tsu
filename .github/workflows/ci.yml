@@ -16,6 +16,22 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tsutmb_rasp_test
+          POSTGRES_USER: tsutmb
+          POSTGRES_PASSWORD: change-me
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tsutmb -d tsutmb_rasp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://tsutmb:change-me@localhost:5432/tsutmb_rasp_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
