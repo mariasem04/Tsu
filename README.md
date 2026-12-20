@@ -41,9 +41,9 @@ npm run dev
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r backend\requirements-dev.txt
+python -m pip install -r backend\\requirements-dev.txt
 python -m uvicorn backend.app.main:app --reload
 ```
 
@@ -65,6 +65,14 @@ python -m uvicorn backend.app.main:app --reload
 ## План действий
 
 Каждая задача отмечается по мере выполнения (`- [x]`).
+
+### 0. Подготовка GitHub-репозитория
+
+- [x] Создать в репозитории основную структуру каталогов проекта: `.github/workflows/`, `.husky/`, `backend/` (включая каталоги Alembic, API, приложения, сервисов, домена, парсера, хранилища и тестов), `data/raw/`, `data/processed/`, `docs/`, `frontend/src/` и `scripts/`.
+- [x] Добавить служебные файлы `.gitkeep` в пустые каталоги, чтобы GitHub сохранял их структуру.
+- [x] Восстановить каталог `.github/` и его `workflows/` после случайного удаления.
+
+> Отметки в этом разделе подтверждают подготовку структуры каталогов в GitHub. Наличие каталогов само по себе не означает, что исходный код соответствующих модулей уже загружен или реализован.
 
 ### 1. Парсинг (`backend/parser`)
 
