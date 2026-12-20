@@ -12,9 +12,9 @@ from backend.parser.models import (
 )
 from backend.parser.weeks import extract_html_tables
 
-BELLS_URL = 'https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/raspisanie-zvonkov/'
+BELLS_URL = 'https://www.tsutmb.ru/institutes/culture/obuchenie/raspisanie/raspisanie-zvonkov/'
 BUILDINGS_URL = (
-    'https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/svedeniya-po-korpusam-universiteta/'
+    'https://www.tsutmb.ru/institutes/culture/obuchenie/raspisanie/svedeniya-po-korpusam-universiteta/'
 )
 MISSING_ADDRESS_TEXT = 'адрес на сайте корпусов не найден'
 
