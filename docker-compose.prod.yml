@@ -1,0 +1,12 @@
+services:
+  db:
+    restart: always
+
+  backend:
+    restart: always
+    ports: !reset []
+
+  frontend:
+    restart: always
+    ports: !override
+      - "${FRONTEND_PORT:-80}:80"

@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+      POSTGRES_DB: ${POSTGRES_DB:-tsutmb_rasp}
+      POSTGRES_USER: ${POSTGRES_USER:-tsutmb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tsutmb} -d ${POSTGRES_DB:-tsutmb_rasp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  data-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: "no"
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "backend.parser", "--data-dir", "/app/data"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://tsutmb:change-me@db:5432/tsutmb_rasp}
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      data-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
