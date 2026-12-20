@@ -24,9 +24,13 @@ services:
     restart: "no"
     environment:
       TZ: ${TZ:-Europe/Moscow}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://tsutmb:change-me@db:5432/tsutmb_rasp}
     volumes:
       - ./data:/app/data
-    command: ["python", "-m", "backend.parser", "--data-dir", "/app/data"]
+    command: ["sh", "-c", "python -m backend.parser --data-dir /app/data && python -m backend.loader"]
+    depends_on:
+      db:
+        condition: service_healthy
 
   backend:
     build:
