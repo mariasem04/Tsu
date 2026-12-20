@@ -38,7 +38,7 @@ function timeLabel(start:string|null,end:string|null){return start&&end?start+"�
 function roomLabel(room:Room|null){if(!room)return "Аудитория не указана";return (room.raw_code??room.normalized_code??"Аудитория не указана")+(room.building_label?" · "+room.building_label:"");}
 function Parity({value,label}:{value:Parity;label:string}){return <span className={"parity "+(value==="odd"?"parity--odd":value==="even"?"parity--even":"parity--unknown")}>{label}</span>;}
 function App(){
- const [tab,setTab]=useState<Tab>("schedule");
+ const [tab,setTab]=useState<Tab>(()=>{const value=window.location.hash.slice(1);return ["schedule","search","rooms","calendar","qa"].includes(value)?value as Tab:"schedule";});
  const [groups,setGroups]=useState<Group[]>([]);
  const [group,setGroup]=useState("");
  const [date,setDate]=useState("2026-12-20");
@@ -57,6 +57,8 @@ function App(){
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ useEffect(()=>{const onHashChange=()=>{const value=window.location.hash.slice(1);if(["schedule","search","rooms","calendar","qa"].includes(value))setTab(value as Tab);};window.addEventListener("hashchange",onHashChange);return()=>window.removeEventListener("hashchange",onHashChange);},[]);
+ useEffect(()=>{if(window.location.hash!=="#"+tab)window.location.hash=tab;},[tab]);
  const selected=useMemo(()=>groups.find(item=>item.group_code===group)??null,[groups,group]);
  const faculties=useMemo(()=>Array.from(new Set(groups.map(item=>item.faculty))).sort((a,b)=>a.localeCompare(b,"ru")),[groups]);
  useEffect(()=>{let alive=true;request<Group[]>("/groups").then(items=>{if(!alive)return;setGroups(items);if(items.length)setGroup(items[0].group_code);else setNotice("Список групп пуст. Проверьте, загружены ли данные расписания в базу.");}).catch(reason=>{if(alive)setError(reason instanceof Error?reason.message:"Не удалось загрузить группы");});return()=>{alive=false;};},[]);
