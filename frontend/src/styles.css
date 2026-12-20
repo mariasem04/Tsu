@@ -991,6 +991,14 @@ td:nth-child(2) {
   color: #3b505b;
 }
 
+.calendar-room {
+  margin-top: 16px;
+}
+
+.calendar-room-results {
+  margin-top: 14px;
+}
+
 .qa-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
