@@ -15,7 +15,7 @@ from backend.parser.models import (
 )
 
 INSTITUTE_WEEKS_URL = (
-    'https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/'
+    'https://www.tsutmb.ru/institutes/culture/obuchenie/raspisanie/'
     'raspisanie-nedel-po-chislitelyu-i-znamenatelyu/'
 )
 
@@ -23,33 +23,33 @@ OTHER_SUBDIVISION_WEEK_SOURCES: tuple[tuple[str, str, str], ...] = (
     (
         'imfit',
         'Инженерно-технический институт',
-        'https://tsutmb.ru/institutes/imfit/obuchenie/raspisanie/raspredelenie-nedel/',
+        'https://www.tsutmb.ru/institutes/imfit/obuchenie/raspisanie/raspredelenie-nedel/',
     ),
     (
         'med',
         'Институт медицины и здоровьесбережения',
-        'https://tsutmb.ru/institutes/med/obuchenie/raspisanie/raspredelenie-nedel/',
+        'https://www.tsutmb.ru/institutes/med/obuchenie/raspisanie/raspredelenie-nedel/',
     ),
     (
         'ped',
         'Институт педагогики',
-        'https://tsutmb.ru/institutes/ped/obuchenie/raspisanie/raspredelenie-nedel/',
+        'https://www.tsutmb.ru/institutes/ped/obuchenie/raspisanie/raspredelenie-nedel/',
     ),
     (
         'law',
         'Институт права и национальной безопасности',
-        'https://tsutmb.ru/institutes/law/obuchenie/raspisanie/'
+        'https://www.tsutmb.ru/institutes/law/obuchenie/raspisanie/'
         'raspisanie-nedel-po-chislitelyu-i-znamenatelyu/',
     ),
     (
         'history',
         'Факультет истории, политологии и филологии',
-        'https://tsutmb.ru/institutes/history/obuchenie/raspisanie/raspisanie-nedel/',
+        'https://www.tsutmb.ru/institutes/history/obuchenie/raspisanie/raspisanie-nedel/',
     ),
     (
         'sport',
         'Факультет физической культуры и спорта',
-        'https://tsutmb.ru/institutes/sport/obuchenie/raspisaniu/'
+        'https://www.tsutmb.ru/institutes/sport/obuchenie/raspisaniu/'
         'raspisanie_nedel_po_chislitelyu_i_znamenatelyu/',
     ),
 )
