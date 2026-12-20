@@ -15,7 +15,7 @@ from backend.parser.models import FileStatus, RejectedFileRecord, SourceFileMeta
 from backend.parser.pdf_backend import open_pdf
 
 INSTITUTE_SCHEDULE_ROOT_URL = (
-    'https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/raspisanie-uchebnyix-zanyatij/'
+    'https://www.tsutmb.ru/institutes/culture/obuchenie/raspisanie/raspisanie-uchebnyix-zanyatij/'
 )
 USER_AGENT = 'tsutmb-rasp-parser/1.0'
 IGNORED_PDF_SUBSTRINGS = ('korpor_standart', 'politika_konfid')
