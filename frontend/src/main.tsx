@@ -1,8 +1,6 @@
-import {StrictMode, useEffect, useMemo, useState} from "react";
+import {FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
 
 import {createRoot} from "react-dom/client";
-
-import type {FormEvent} from "react";
 
 import "./styles.css";
 
@@ -302,9 +300,9 @@ function App() {
         setTab(value as Tab);
     };
 
-    globalThis.addEventListener("hashchange", onHashChange);
+    addEventListener("hashchange", onHashChange);
 
-    return () => globalThis.removeEventListener("hashchange", onHashChange);
+    return () => removeEventListener("hashchange", onHashChange);
   }, []);
 
   useEffect(() => {
@@ -318,7 +316,7 @@ function App() {
 
   const faculties = useMemo(
     () =>
-      Array.from(new Set(groups.map((item) => item.faculty))).sort((a, b) =>
+      [...new Set(groups.map((item) => item.faculty))].sort((a, b) =>
         a.localeCompare(b, "ru")
       ),
     [groups]
@@ -530,7 +528,7 @@ function App() {
           </p>
         )}
         {item.lessons.length > 0 ? (
-          <div className="lesson-list">{item.lessons.map(lessonCard)}</div>
+          <div className="lesson-list">{item.lessons.map((lesson, index) => lessonCard(lesson, index))}</div>
         ) : (
           <div className="empty-day">
             <span>☼</span>
@@ -1104,7 +1102,7 @@ function App() {
                         }).format(first)}
                       </h2>
                       <div className="calendar-grid">
-                        {weekdays.concat(["Вс"]).map((day) => (
+                        {[...weekdays, "Вс"].map((day) => (
                           <span
                             key={day}
                             className="calendar-weekday"
