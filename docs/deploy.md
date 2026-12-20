@@ -7,8 +7,8 @@
 | Сервис Compose | Образ | Назначение | Порт |
 | --- | --- | --- | --- |
 | `db` | `postgres:16-alpine` | PostgreSQL, данные в volume `pgdata` | наружу не открыт |
-| `data-init` | `Dockerfile.backend` | Однократная подготовка данных перед запуском backend | нет |
-| `backend` | `Dockerfile.backend` (`python:3.12-slim`) | FastAPI, сейчас доступен только `GET /health`; каталог `./data` смонтирован в `/app/data` | `127.0.0.1:8000` локально, в проде не публикуется |
+| `data-init` | `Dockerfile.backend` | Однократный разбор PDF и загрузка подготовленных данных в PostgreSQL перед запуском backend | нет |
+| `backend` | `Dockerfile.backend` (`python:3.12-slim`) | FastAPI с эндпоинтами групп, дня, поиска, занятости аудиторий, календаря, QA и `/health`; каталог `./data` смонтирован в `/app/data` | `127.0.0.1:8000` локально, в проде не публикуется |
 | `frontend` | `Dockerfile.frontend` (`node:24-alpine` → `nginx:1.27-alpine`) | Собранное React-приложение и reverse proxy из `nginx.conf` | `${FRONTEND_PORT}:80` |
 
 Маршрутизация в `nginx.conf`:
@@ -24,10 +24,10 @@
 Перед запуском backend Compose автоматически выполняет одноразовый сервис `data-init`:
 
 ```text
-backend.parser -> /app/data/processed/
+backend.parser -> /app/data/processed/ -> backend.loader -> PostgreSQL
 ```
 
-Сервис использует каталог `./data`, общий с хостом. При первом запуске он получает опубликованные файлы и сохраняет их; последующие запуски используют сохранённые исходники без повторного чтения сайта. Если инициализация завершается ошибкой, backend не стартует; причину можно посмотреть командой `docker compose logs data-init`. Чтобы вручную повторить разбор сохранённых данных, выполните `docker compose run --rm data-init`.
+Сервис дожидается готовности `db` и подключается к БД по `DATABASE_URL`. Он использует каталог `./data`, общий с хостом. При первом запуске он получает опубликованные файлы и сохраняет их; последующие запуски используют сохранённые исходники без повторного чтения сайта. Загрузка в БД выполняется после разбора и не зависит от повторного скачивания. Если инициализация завершается ошибкой, backend не стартует; причину можно посмотреть командой `docker compose logs data-init`. Чтобы вручную повторить разбор и загрузку сохранённых данных, выполните `docker compose run --rm data-init`.
 
 Для просмотра вывода первичной подготовки используйте `docker compose logs -f data-init`. Логи показывают загрузку источников, этапы обработки, текущий PDF и итоговые количества. Ошибка загрузки или разбора записывается с traceback.
 Файлы конфигурации:
@@ -98,7 +98,7 @@ docker compose version
 ```shell
 sudo mkdir -p /opt/tsutmb_rasp
 sudo chown "$USER" /opt/tsutmb_rasp
-git clone https://github.com/m1sh3r/tsutmb_rasp.git /opt/tsutmb_rasp
+git clone https://github.com/mariasem04/Tsu.git /opt/tsutmb_rasp
 cd /opt/tsutmb_rasp
 git switch main
 ```
@@ -161,7 +161,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=100
 Инициализация БД:
 
 - PostgreSQL запускается с постоянным volume `pgdata`;
-- схема расписания, миграции и загрузка подготовленных данных пока не реализованы; скрипт развёртывания выполняет Alembic только если в репозитории появится `backend/alembic.ini`;
+- схема создаётся `backend.loader` через `Base.metadata.create_all`, отдельных миграций Alembic в репозитории нет;
+- подготовленные данные загружаются сервисом `data-init` до старта backend;
 - volume `pgdata` сохраняет БД между перезапусками и пересборками.
 
 Проверка на сервере:
