@@ -1,6 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+
+pytestmark = pytest.mark.usefixtures("database")
 
 client = TestClient(app)
 
