@@ -585,19 +585,64 @@ function App() {
         <nav aria-label="Основная навигация">
           {(
             [
-              {icon: "▦", id: "schedule", label: "Расписание"},
-              {icon: "⌕", id: "search", label: "Поиск занятий"},
-              {icon: "⌂", id: "rooms", label: "Аудитории"},
-              {icon: "▣", id: "calendar", label: "Календарь"},
-              {icon: "◷", id: "qa", label: "Отчёт качества"},
-            ] as {id: Tab; icon: string; label: string}[]
+              {
+                icon: (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+                    <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h2M14 13h2M8 17h2" />
+                  </svg>
+                ),
+                id: "schedule",
+                label: "Расписание",
+              },
+              {
+                icon: (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 3.5h9.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6z" />
+                    <path d="M6 3.5 3.5 5v14L6 20.5M14 8v8M17.5 7h2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2" />
+                  </svg>
+                ),
+                id: "rooms",
+                label: "Аудитории",
+              },
+              {
+                icon: (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8" />
+                    <path d="m16 16 4.5 4.5" />
+                  </svg>
+                ),
+                id: "search",
+                label: "Поиск занятий",
+              },
+              {
+                icon: (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+                    <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h2M14 13h2M8 17h2M14 17h2" />
+                  </svg>
+                ),
+                id: "calendar",
+                label: "Календарь",
+              },
+              {
+                icon: (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20.5V12h4v8.5M10 20.5V5h4v15.5M16 20.5V9h4v11.5" />
+                    <path d="M3 20.5h18" />
+                  </svg>
+                ),
+                id: "qa",
+                label: "Отчёт качества",
+              },
+            ] as {id: Tab; icon: React.ReactNode; label: string}[]
           ).map((item) => (
             <button
               key={item.id}
               className={tab === item.id ? "nav-link active" : "nav-link"}
               onClick={() => setTab(item.id)}
             >
-              <span>{item.icon}</span>
+              <span className="nav-icon">{item.icon}</span>
               {item.label}
             </button>
           ))}
