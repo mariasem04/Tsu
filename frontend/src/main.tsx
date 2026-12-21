@@ -1,4 +1,4 @@
-import {type FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
+import {type FormEvent, type ReactNode, StrictMode, useEffect, useMemo, useState} from "react";
 
 import {createRoot} from "react-dom/client";
 
@@ -635,7 +635,7 @@ function App() {
                 id: "qa",
                 label: "Отчёт качества",
               },
-            ] as {id: Tab; icon: React.ReactNode; label: string}[]
+            ] as {id: Tab; icon: ReactNode; label: string}[]
           ).map((item) => (
             <button
               key={item.id}
