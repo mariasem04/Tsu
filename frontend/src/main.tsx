@@ -1,10 +1,10 @@
-import {type FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
+import {type CSSProperties, type FormEvent, StrictMode, useEffect, useMemo, useState} from "react";
 
 import {createRoot} from "react-dom/client";
 
 import "./styles.css";
 
-type Tab = "schedule" | "search" | "rooms" | "calendar" | "qa";
+type Tab = "schedule" | "search" | "rooms" | "calendar" | "qa" | "settings";
 
 type SearchField = "subject" | "teacher" | "room";
 
@@ -185,6 +185,21 @@ const reasons: Record<string, string> = {
   unreadable_text: "Нечитаемый текст",
 };
 
+interface Settings {
+  group?: string;
+  mode?: "day" | "group";
+}
+
+const SETTINGS_KEY = "tsu-settings";
+
+function readSettings(): Settings {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Settings;
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string): Promise<T> {
   const response = await fetch("/api" + path, {headers: {Accept: "application/json"}});
 
@@ -201,6 +216,16 @@ async function request<T>(path: string): Promise<T> {
   }
 
   return (await response.json()) as T;
+}
+
+function todayIso() {
+  return new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Moscow"}).format(new Date());
+}
+
+function emptyDayTitle(day: Day) {
+  return day.parity === null && day.weekday_index !== 7
+    ? "Неделя не определена"
+    : "Пар нет";
 }
 
 function dateLabel(value: string) {
@@ -230,6 +255,41 @@ function roomLabel(room: Room | null) {
   );
 }
 
+const icons = {
+  atom: "M12 12h.01M12 3c2.5 0 4 4 4 9s-1.5 9-4 9-4-4-4-9 1.5-9 4-9M4.2 7.5c1.3-2.2 5.500-1.500 9.800 1s6.900 5.800 5.800 8-5.500 1.500-9.800-1-6.900-5.800-5.800-8M19.8 7.5c1.3 2.2-1.5 5.5-5.8 8s-8.500 3.200-9.800 1 1.500-5.500 5.800-8 8.500-3.200 9.800-1",
+  book: "M5 4h14v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12",
+  building: "M3 9l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18",
+  calc: "M5 3h14v18H5zM8 7h8M8 12h1M12 12h.01M16 12h.01M8 16h1M12 16h.01M16 16h.01",
+  calendar: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2",
+  cap: "M2 9l10-5 10 5-10 5zM6 11.500V17c3 3 9 3 12 0v-5.500M22 9v6",
+  chart: "M4 20V13h3v7zM10.500 20V5h3v15zM17 20V9h3v11z",
+  door: "M6 3h12v18H6zM14 12h.01",
+  gear: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M10 3h4l.5 2.500 2 1 2.300-1 2 3.500-2 1.800v2.400l2 1.800-2 3.500-2.300-1-2 1-.5 2.500h-4l-.5-2.500-2-1-2.300 1-2-3.500 2-1.800v-2.400l-2-1.800 2-3.500 2.300 1 2-1z",
+  info: "M12 11v6M12 7h.01",
+  laptop: "M5 5h14v11H5zM2 19h20",
+  left: "M15 5l-7 7 7 7",
+  pin: "M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+  right: "M9 5l7 7-7 7",
+  search: "M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500L20 20",
+};
+
+type IconName = keyof typeof icons;
+
+function Icon({name}: Readonly<{name: IconName}>) {
+  return (
+    <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+
+function subjectIcon(subject: string): IconName {
+  if (/матем|статист/i.test(subject)) return "calc";
+  if (/программ|информ/i.test(subject)) return "laptop";
+  if (/физик/i.test(subject)) return "atom";
+  return "book";
+}
+
 function Parity({label, value}: Readonly<{value: Parity; label: string}>) {
   return (
     <span
@@ -242,7 +302,7 @@ function Parity({label, value}: Readonly<{value: Parity; label: string}>) {
             : "parity--unknown")
       }
     >
-      {label}
+      {label.charAt(0).toUpperCase() + label.slice(1)}
     </span>
   );
 }
@@ -251,7 +311,7 @@ function App() {
   const [tab, setTab] = useState<Tab>(() => {
     const value = location.hash.slice(1);
 
-    return ["schedule", "search", "rooms", "calendar", "qa"].includes(value)
+    return ["schedule", "search", "rooms", "calendar", "qa", "settings"].includes(value)
       ? (value as Tab)
       : "schedule";
   });
@@ -260,11 +320,13 @@ function App() {
 
   const [group, setGroup] = useState("");
 
-  const [date, setDate] = useState("2026-12-20");
+  const [date, setDate] = useState(todayIso);
 
-  const [mode, setMode] = useState<"day" | "group">("day");
+  const [mode, setMode] = useState<"day" | "group">(
+    () => readSettings().mode ?? "day"
+  );
 
-  const [dayChoice, setDayChoice] = useState<"today" | "tomorrow">("today");
+  const [settings, setSettings] = useState<Settings>(readSettings);
 
   const [dayData, setDayData] = useState<DayView | null>(null);
 
@@ -280,11 +342,13 @@ function App() {
 
   const [roomCode, setRoomCode] = useState("");
 
-  const [roomDate, setRoomDate] = useState("2026-12-20");
+  const [roomDate, setRoomDate] = useState(todayIso);
 
-  const [roomData, setRoomData] = useState<RoomResponse | null>(null);
+  const [roomData, setRoomData] = useState<(RoomResponse & {date: string}) | null>(null);
 
   const [qa, setQa] = useState<QA | null>(null);
+
+  const [viewMonth, setViewMonth] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
 
@@ -296,7 +360,7 @@ function App() {
     const onHashChange = () => {
       const value = location.hash.slice(1);
 
-      if (["schedule", "search", "rooms", "calendar", "qa"].includes(value))
+      if (["schedule", "search", "rooms", "calendar", "qa", "settings"].includes(value))
         setTab(value as Tab);
     };
 
@@ -331,7 +395,10 @@ function App() {
 
         setGroups(items);
 
-        if (items.length > 0) setGroup(items[0].group_code);
+        const saved = readSettings().group;
+        const initial = items.find((item) => item.group_code === saved) ?? items[0];
+
+        if (initial) setGroup(initial.group_code);
         else
           setNotice(
             "Список групп пуст. Проверьте, загружены ли данные расписания в базу."
@@ -443,7 +510,7 @@ function App() {
       .finally(() => setLoading(false));
   }
 
-  function checkRoom(event: FormEvent<HTMLFormElement>) {
+  function checkRoom(event: FormEvent<HTMLFormElement>, targetDate: string) {
     event.preventDefault();
     setLoading(true);
     setError("");
@@ -453,9 +520,9 @@ function App() {
       "/rooms/occupancy?code=" +
         encodeURIComponent(roomCode.trim()) +
         "&date_str=" +
-        roomDate
+        targetDate
     )
-      .then(setRoomData)
+      .then((result) => setRoomData({...result, date: targetDate}))
       .catch((error_) =>
         setError(error_ instanceof Error ? error_.message : "Ошибка проверки аудитории")
       )
@@ -472,85 +539,241 @@ function App() {
     setDate(value);
     setRoomDate(value);
     setMode("day");
-    setDayChoice("today");
     setTab("schedule");
   }
 
-  function lessonCard(lesson: Lesson, index: number) {
+  function saveSettings(next: Settings) {
+    setSettings(next);
+    if (next.group) setGroup(next.group);
+    if (next.mode) setMode(next.mode);
+
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    } catch {
+      setNotice("Браузер не разрешил сохранить настройки.");
+    }
+  }
+
+  function emptyState(icon: IconName, title: string, text: string) {
     return (
-      <article
-        key={lesson.lesson_id + "-" + index}
-        className="lesson"
-      >
-        <div className="lesson-time">
-          <strong>{lesson.start_time ?? "Пара " + lesson.pair_number}</strong>
-          <small>{lesson.end_time ?? "№ " + lesson.pair_number}</small>
-        </div>
-        <div className="lesson-info">
-          <strong className="lesson-title">{lesson.subject}</strong>
-          <div className="chips">
-            {lesson.lesson_type && <span>{lesson.lesson_type}</span>}
-            {lesson.subgroup && <span>Подгруппа: {lesson.subgroup}</span>}
+      <div className="empty-day">
+        <Icon name={icon} />
+        <strong>{title}</strong>
+        <small>{text}</small>
+      </div>
+    );
+  }
+
+  function roomList(targetDate: string) {
+    if (!roomData) return null;
+    if (roomData.matches.length === 0) {
+      if (new Date(targetDate + "T12:00:00").getDay() === 0)
+        return emptyState("door", "Пар нет", "В воскресенье занятий нет.");
+      if (calendar.find((item) => item.date === targetDate)?.parity === null)
+        return emptyState(
+          "door",
+          "Неделя не определена",
+          "Занятость аудитории на эту дату неизвестна."
+        );
+      return emptyState(
+        "door",
+        "Занятий не найдено",
+        "Проверьте код аудитории: на эту дату по нему пар нет."
+      );
+    }
+
+    return roomData.matches.map((match) => (
+      <div key={match.room_normalized_code} className="room-block">
+        <div className="room-head">
+          <Icon name="building" />
+          <div>
+            <h3>{match.building_label ?? match.room_normalized_code}</h3>
+            <small>
+              {match.building_address ??
+                (match.address_status === "missing_address"
+                  ? "Адрес на сайте корпусов не найден"
+                  : match.address_status === "unknown_building"
+                    ? "Корпус не распознан"
+                    : "Адрес не указан")}
+            </small>
           </div>
-          <p>♙ {lesson.teacher ?? "Преподаватель не указан"}</p>
-          <p>⌖ {roomLabel(lesson.room)}</p>
-          {lesson.room?.building_address && <small>{lesson.room.building_address}</small>}
-          {lesson.room?.address_status === "missing_address" && (
-            <small>Адрес на сайте корпусов не найден</small>
-          )}
-          {lesson.room?.address_status === "unknown_building" && (
-            <small>Код корпуса не распознан</small>
-          )}
+          <span className="badge">Занятий: {match.lessons.length}</span>
         </div>
-        <b className="pair-number">{lesson.pair_number}</b>
+        <div className="lesson-list">
+          {match.lessons.map((lesson, index) => (
+            <article key={lesson.group_code + "-" + index} className="lesson">
+              <div className="lesson-time">
+                <span>{lesson.start_time ? lesson.start_time + " –" : "Пара"}</span>
+                <span>{lesson.end_time ?? lesson.pair_number}</span>
+              </div>
+              <div className="lesson-card">
+                <Icon name={subjectIcon(lesson.subject)} />
+                <div className="lesson-info">
+                  <strong>{lesson.subject}</strong>
+                </div>
+                <button className="link-button" onClick={() => openGroup(lesson.group_code)}>
+                  {lesson.group_code}
+                  <Icon name="right" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    ));
+  }
+
+  function lessonCard(lesson: Lesson, index: number) {
+    const room = lesson.room;
+    const code = room?.raw_code ?? room?.normalized_code;
+
+    return (
+      <article key={lesson.lesson_id + "-" + index} className="lesson">
+        <div className="lesson-time">
+          <span>{lesson.start_time ? lesson.start_time + " –" : "Пара"}</span>
+          <span>{lesson.end_time ?? lesson.pair_number}</span>
+        </div>
+        <div className="lesson-card">
+          <Icon name={subjectIcon(lesson.subject)} />
+          <div className="lesson-info">
+            <strong>{lesson.subject}</strong>
+            <span>{lesson.teacher ?? "Преподаватель не указан"}</span>
+            <span>
+              {[group, lesson.lesson_type, lesson.subgroup]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+            {room?.building_address && room.address_status === "found" && (
+              <small>{room.building_address}</small>
+            )}
+            {room?.address_status === "missing_address" && (
+              <small>Адрес на сайте корпусов не найден</small>
+            )}
+            {room?.address_status === "unknown_building" && (
+              <small>Код корпуса не распознан</small>
+            )}
+          </div>
+          <div className="room-pill">
+            <Icon name="pin" />
+            <span>
+              {code ? "Ауд. " + code : "Не указана"}
+              {room?.building_label && <small>{room.building_label}</small>}
+            </span>
+          </div>
+        </div>
       </article>
     );
   }
 
-  function dayPanel(item: Day, title: string) {
+  function miniCalendar() {
+    const shown = date;
+    const month = viewMonth ?? (shown > MAX_DATE ? date : shown).slice(0, 7);
+    const [year, number] = month.split("-").map(Number);
+    const offset = (new Date(year, number - 1, 1).getDay() + 6) % 7;
+    const length = offset + new Date(year, number, 0).getDate();
+    const title = new Intl.DateTimeFormat("ru-RU", {month: "long"}).format(
+      new Date(year, number - 1, 1)
+    );
+    const current = calendar.find((item) => item.date === shown);
+    const later = new Date(shown + "T12:00:00Z");
+
+    later.setUTCDate(later.getUTCDate() + 7);
+
+    const nextDate = later.toISOString().slice(0, 10);
+    const next = calendar.find((item) => item.date === nextDate);
+    const position = offset + Number(shown.slice(8)) - 1;
+
     return (
-      <section className="panel">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">{title}</span>
-            <h2>
-              {item.day_of_week}, {dateLabel(item.date)}
-            </h2>
-          </div>
-          <Parity
-            label={item.parity_label}
-            value={item.parity}
-          />
+      <section className="panel mini-calendar">
+        <div className="month-head">
+          <button
+            aria-label="Предыдущий месяц"
+            disabled={month <= MIN_DATE.slice(0, 7)}
+            onClick={() => setViewMonth(MIN_DATE.slice(0, 7))}
+          >
+            <Icon name="left" />
+          </button>
+          <h2>
+            {title} {year}
+          </h2>
+          <button
+            aria-label="Следующий месяц"
+            disabled={month >= MAX_DATE.slice(0, 7)}
+            onClick={() => setViewMonth(MAX_DATE.slice(0, 7))}
+          >
+            <Icon name="right" />
+          </button>
         </div>
-        {item.note === "две пары в одно время" && (
-          <p className="warning">
-            В одной половине расписания обнаружены две пары в одно время.
-          </p>
-        )}
-        {item.lessons.length > 0 ? (
-          <div className="lesson-list">{item.lessons.map((lesson, index) => lessonCard(lesson, index))}</div>
-        ) : (
-          <div className="empty-day">
-            <span>☼</span>
-            <strong>Пар нет</strong>
-            <small>На эту дату занятий в расписании не найдено.</small>
-          </div>
+        <div className="mini-grid">
+          {shown.startsWith(month) && (
+            <i
+              key="marker"
+              aria-hidden="true"
+              className="day-marker"
+              style={
+                {
+                  "--col": position % 7,
+                  "--row": Math.floor(position / 7),
+                } as CSSProperties
+              }
+            />
+          )}
+          {[...weekdays, "Вс"].map((day) => (
+            <span key={day}>{day}</span>
+          ))}
+          {Array.from({length: Math.ceil(length / 7) * 7}, (_, index) => {
+            const day = new Date(Date.UTC(year, number - 1, index - offset + 1));
+            const value = day.toISOString().slice(0, 10);
+
+            return (
+              <button
+                key={value}
+                className={value === shown ? "selected" : ""}
+                disabled={!value.startsWith(month)}
+                onClick={() => {
+                  setDate(value);
+                  setRoomDate(value);
+                  setViewMonth(null);
+                }}
+              >
+                {day.getUTCDate()}
+              </button>
+            );
+          })}
+        </div>
+        {current && (
+          <button
+            className="week-card"
+            disabled={!next}
+            onClick={() => {
+              setDate(nextDate);
+              setViewMonth(null);
+            }}
+          >
+            <Icon name="calendar" />
+            <span>
+              <b>{current.parity_label.charAt(0).toUpperCase() + current.parity_label.slice(1)}</b>
+              {next && <small>Следующая: {next.parity_label.toLowerCase()}</small>}
+            </span>
+            <Icon name="right" />
+          </button>
         )}
       </section>
     );
   }
 
-  function halfView(half: Half | null) {
-    if (!half) return <span className="no-lesson">Нет занятия</span>;
-
+  function halfView(half: Half, weekly: boolean) {
     return (
-      <div className="half">
+      <div className="half" key={weekly ? "both" : "single"}>
         <strong>{half.subject}</strong>
+        {weekly && <span>Каждую неделю</span>}
         {half.lesson_type && <span>{half.lesson_type}</span>}
         {half.teacher && <span>{half.teacher}</span>}
-        {half.subgroup && <span>Подгруппа: {half.subgroup}</span>}
+        {half.subgroup && <span>{half.subgroup}</span>}
         {half.room && <span>{roomLabel(half.room)}</span>}
-        {half.room?.building_address && <span>{half.room.building_address}</span>}
+        {half.room?.building_address && half.room.address_status === "found" && (
+          <span>{half.room.building_address}</span>
+        )}
         {half.room?.address_status === "missing_address" && (
           <span>Адрес на сайте корпусов не найден</span>
         )}
@@ -561,111 +784,100 @@ function App() {
     );
   }
 
-  const activeDay = dayData
-    ? dayChoice === "today"
-      ? dayData.today
-      : dayData.tomorrow
-    : null;
+  function halfCell(single: Half | null, both: Half | null) {
+    if (!single && !both) return <span className="no-lesson">Нет занятия</span>;
+    return (
+      <>
+        {single && halfView(single, false)}
+        {both && halfView(both, true)}
+      </>
+    );
+  }
+
+  function dayLessons(day: Day) {
+    return (
+      <>
+        {day.note === "две пары в одно время" && (
+          <p className="warning">
+            В одной половине расписания обнаружены две пары в одно время.
+          </p>
+        )}
+        {day.lessons.length > 0 ? (
+          <div className="lesson-list">
+            {day.lessons.map((lesson, index) => lessonCard(lesson, index))}
+          </div>
+        ) : (
+          <div className="empty-day">
+            <strong>{emptyDayTitle(day)}</strong>
+            <small>
+              {emptyDayTitle(day) === "Пар нет"
+                ? "На эту дату занятий в расписании не найдено."
+                : "Чётность недели неизвестна, занятия не показываются."}
+            </small>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="app">
       <aside className="sidebar">
-        <a
-          className="brand"
-          href="#schedule"
-          onClick={() => setTab("schedule")}
-        >
-          <span className="brand-mark">Р</span>
-          <span>
-            <b>Расписание</b>
-            <small>Институт ТГУ</small>
-          </span>
+        <a className="brand" href="#schedule" onClick={() => setTab("schedule")}>
+          <Icon name="cap" />
+          <b>ТГУ</b>
         </a>
-        <div className="nav-caption">РАЗДЕЛЫ</div>
         <nav aria-label="Основная навигация">
           {(
             [
-              {icon: "▦", id: "schedule", label: "Расписание"},
-              {icon: "⌕", id: "search", label: "Поиск занятий"},
-              {icon: "⌂", id: "rooms", label: "Аудитории"},
-              {icon: "▣", id: "calendar", label: "Календарь"},
-              {icon: "◷", id: "qa", label: "Отчёт качества"},
-            ] as {id: Tab; icon: string; label: string}[]
+              {icon: "calendar", id: "schedule", label: "Расписание"},
+              {icon: "door", id: "rooms", label: "Аудитории"},
+              {icon: "search", id: "search", label: "Поиск"},
+              {icon: "calendar", id: "calendar", label: "Календарь"},
+            ] as {id: Tab; icon: IconName; label: string}[]
           ).map((item) => (
             <button
               key={item.id}
               className={tab === item.id ? "nav-link active" : "nav-link"}
               onClick={() => setTab(item.id)}
             >
-              <span>{item.icon}</span>
+              <Icon name={item.icon} />
               {item.label}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="source-status">
-            <i />{" "}
-            <span>
-              <b>Данные института</b>
-              <small>Очная форма обучения</small>
-            </span>
-          </div>
-          <a
-            href="https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/"
-            rel="noreferrer"
-            target="_blank"
+          <button
+            className={tab === "settings" ? "nav-link active" : "nav-link"}
+            onClick={() => setTab("settings")}
           >
-            Источник расписания ↗
-          </a>
+            <Icon name="gear" />
+            Настройки
+          </button>
         </div>
       </aside>
       <main className="main">
-        <header className="topbar">
-          <div>
-            ТГУ <span>/</span>{" "}
-            <b>
-              {tab === "schedule"
-                ? "Расписание"
-                : tab === "search"
-                  ? "Поиск занятий"
-                  : tab === "rooms"
-                    ? "Аудитории"
-                    : tab === "calendar"
-                      ? "Календарь"
-                      : "Отчёт качества"}
-            </b>
-          </div>
-          <span className="semester">Практика · 2026</span>
-        </header>
         <div className="content">
           {error && (
             <div className="alert error">
               <b>Не удалось выполнить запрос</b>
               <span>{error}</span>
-              <button onClick={() => setError("")}>×</button>
+              <button onClick={() => setError("")} aria-label="Закрыть">×</button>
             </div>
           )}
           {notice && (
             <div className="alert info">
               {notice}
-              <button onClick={() => setNotice("")}>×</button>
+              <button onClick={() => setNotice("")} aria-label="Закрыть">×</button>
             </div>
           )}
           {tab === "schedule" && (
             <>
               <div className="intro">
-                <div>
-                  <span className="eyebrow">
-                    ИНСТИТУТ ЭКОНОМИКИ, ИТ И КРЕАТИВНЫХ ИНДУСТРИЙ
-                  </span>
-                  <h1>Расписание занятий</h1>
-                  <p>Всё расписание вашей группы — в одном месте.</p>
-                </div>
-                <div className="date-summary">
-                  <small>Выбранная дата</small>
-                  <b>{dateLabel(date)}</b>
-                </div>
+                <h1>Привет, студент!</h1>
+                <p>Здесь вы можете посмотреть своё расписание и найти нужную информацию</p>
               </div>
+              <div className="toolbar">
               <section className="filters">
                 <label>
                   <span>Факультет</span>
@@ -691,7 +903,7 @@ function App() {
                   </select>
                 </label>
                 <label>
-                  <span>Учебная группа</span>
+                  <span>Группа</span>
                   <select
                     value={group}
                     onChange={(event) => setGroup(event.target.value)}
@@ -716,110 +928,135 @@ function App() {
                     min={MIN_DATE}
                     type="date"
                     value={date}
-                    onChange={(event) => setDate(event.target.value)}
+                    onChange={(event) => {
+                      if (!event.target.value) return;
+                      setDate(event.target.value);
+                      setViewMonth(null);
+                    }}
                   />
                 </label>
               </section>
-              <div className="toolbar">
                 <div className="segmented">
                   <button
                     className={mode === "day" ? "chosen" : ""}
                     onClick={() => setMode("day")}
                   >
-                    По дням
+                    День
                   </button>
                   <button
                     className={mode === "group" ? "chosen" : ""}
                     onClick={() => setMode("group")}
                   >
-                    Вся сетка группы
+                    Группа
                   </button>
+                  <button onClick={() => setTab("calendar")}>Месяц</button>
                 </div>
-                {mode === "day" && (
-                  <div className="segmented">
-                    <button
-                      className={dayChoice === "today" ? "chosen" : ""}
-                      onClick={() => setDayChoice("today")}
-                    >
-                      Выбранный день
-                    </button>
-                    <button
-                      className={dayChoice === "tomorrow" ? "chosen" : ""}
-                      onClick={() => setDayChoice("tomorrow")}
-                    >
-                      Следующий день
-                    </button>
-                  </div>
-                )}
               </div>
               {loading && <div className="loading">Загружаем расписание…</div>}
-              {mode === "day" && dayData && (
-                <div className="schedule-grid">
-                  <div>
-                    {activeDay &&
-                      dayPanel(
-                        activeDay,
-                        dayChoice === "today" ? "ВЫБРАННЫЙ ДЕНЬ" : "СЛЕДУЮЩИЙ ДЕНЬ"
+              {mode === "day" && (
+                <>
+                  <div className="schedule-grid">
+                    {miniCalendar()}
+                    <section className="panel day-panel">
+                      {dayData ? (
+                        <>
+                          <div className="section-head">
+                            <h2>{"Сегодня, " + shortDate(dayData.today.date)}</h2>
+                            <Parity
+                              label={dayData.today.parity_label}
+                              value={dayData.today.parity}
+                            />
+                          </div>
+                          {dayLessons(dayData.today)}
+                          <div className="section-head">
+                            <h2>{"Завтра, " + shortDate(dayData.tomorrow.date)}</h2>
+                            <Parity
+                              label={dayData.tomorrow.parity_label}
+                              value={dayData.tomorrow.parity}
+                            />
+                          </div>
+                          {dayLessons(dayData.tomorrow)}
+                        </>
+                      ) : (
+                        <div className="section-head">
+                          <h2>Расписание</h2>
+                        </div>
                       )}
+                    </section>
+                    <aside className="widgets">
+                      <form
+                        className="quick-search"
+                        onSubmit={(event) => {
+                          setTab("search");
+                          search(event);
+                        }}
+                      >
+                        <h3>
+                          <Icon name="search" />
+                          Быстрый поиск
+                        </h3>
+                        <select
+                          aria-label="Искать по"
+                          value={searchField}
+                          onChange={(event) =>
+                            setSearchField(event.target.value as SearchField)
+                          }
+                        >
+                          <option value="subject">По предмету</option>
+                          <option value="teacher">По преподавателю</option>
+                          <option value="room">По аудитории</option>
+                        </select>
+                        <input
+                          aria-label="Поисковый запрос"
+                          placeholder="Введите и нажмите Enter"
+                          value={searchQuery}
+                          onChange={(event) => setSearchQuery(event.target.value)}
+                        />
+                      </form>
+                      <section className="panel info-card">
+                        <h3>
+                          <Icon name="info" />
+                          Полезная информация
+                        </h3>
+                        <p>Занятий в группе: {selected?.lessons_count ?? "—"}</p>
+                        {dayData && (
+                          <a href={dayData.source_url} rel="noreferrer" target="_blank">
+                            Открыть PDF
+                          </a>
+                        )}
+                        <div aria-hidden="true" className="books">
+                          <i />
+                          <i />
+                          <i />
+                        </div>
+                      </section>
+                      <button className="rooms-card" onClick={() => setTab("rooms")}>
+                        <Icon name="building" />
+                        <span>
+                          <b>Аудитории</b>
+                          <small>Проверить занятость аудиторий</small>
+                        </span>
+                        <Icon name="right" />
+                      </button>
+                    </aside>
+                  </div>
+                  {dayData && (
                     <section className="panel week-panel">
                       <div className="section-head">
-                        <div>
-                          <span className="eyebrow">ОБЗОР НЕДЕЛИ</span>
-                          <h2>Понедельник — суббота</h2>
+                        <h2>Понедельник — суббота</h2>
+                        <Parity label={dayData.parity_label} value={dayData.parity} />
+                      </div>
+                      {dayData.week.map((item) => (
+                        <div key={item.date}>
+                          <div className="section-head">
+                            <h3>{item.day_of_week + ", " + shortDate(item.date)}</h3>
+                          </div>
+                          {dayLessons(item)}
                         </div>
-                        <small>Неделя выбранной даты</small>
-                      </div>
-                      <div className="week-grid">
-                        {dayData.week.map((item) => (
-                          <button
-                            key={item.date}
-                            className={
-                              item.date === date ? "week-day selected" : "week-day"
-                            }
-                            onClick={() => setDate(item.date)}
-                          >
-                            <small>{weekdays[item.weekday_index - 1]}</small>
-                            <b>{shortDate(item.date)}</b>
-                            <span>
-                              {item.lessons.length > 0
-                                ? item.lessons.length + " пар"
-                                : "Нет пар"}
-                            </span>
-                            <i className={item.lessons.length > 0 ? "has-lessons" : ""} />
-                          </button>
-                        ))}
-                      </div>
+                      ))}
                     </section>
-                  </div>
-                  <aside className="side-info panel">
-                    <span className="eyebrow">ГРУППА</span>
-                    <h3>{dayData.group_code}</h3>
-                    <p>{dayData.faculty}</p>
-                    <hr />
-                    <small>Чётность недели</small>
-                    <Parity
-                      label={dayData.parity_label}
-                      value={dayData.parity}
-                    />
-                    <hr />
-                    <div className="stat">
-                      <span>Занятий в группе</span>
-                      <b>{selected?.lessons_count ?? "—"}</b>
-                    </div>
-                    <div className="stat">
-                      <span>Отложено для проверки</span>
-                      <b>{selected?.deferred_cells_count ?? "—"}</b>
-                    </div>
-                    <a
-                      className="source-link"
-                      href={dayData.source_url}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      Открыть исходный PDF ↗
-                    </a>
-                  </aside>
-                </div>
+                  )}
+                </>
               )}
               {mode === "group" && groupData && (
                 <section className="panel">
@@ -835,13 +1072,12 @@ function App() {
                       rel="noreferrer"
                       target="_blank"
                     >
-                      Исходный PDF ↗
+                      Исходный PDF
                     </a>
                   </div>
                   <div className="legend">
                     <span>● Нечётная неделя</span>
                     <span>● Чётная неделя</span>
-                    <span>● Каждую неделю</span>
                   </div>
                   <div className="table-scroll">
                     <table>
@@ -851,7 +1087,6 @@ function App() {
                           <th>Пара</th>
                           <th>Нечётная</th>
                           <th>Чётная</th>
-                          <th>Каждую неделю</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -859,9 +1094,8 @@ function App() {
                           <tr key={cell.weekday_index + "-" + cell.pair_number}>
                             <td>{cell.day_of_week}</td>
                             <td>{cell.pair_number}</td>
-                            <td>{halfView(cell.odd)}</td>
-                            <td>{halfView(cell.even)}</td>
-                            <td>{halfView(cell.both)}</td>
+                            <td>{halfCell(cell.odd, cell.both)}</td>
+                            <td>{halfCell(cell.even, cell.both)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -907,13 +1141,19 @@ function App() {
                 </label>
                 <button
                   className="primary"
-                  disabled={!searchQuery.trim() || loading}
+                  disabled={loading}
                   type="submit"
                 >
-                  Найти занятия →
+                  <Icon name="search" />
+                  Найти занятия
                 </button>
               </form>
               {loading && <div className="loading">Ищем по расписанию…</div>}
+              {!searchData && !loading && (
+                <section className="panel">
+                  {emptyState("search", "Начните поиск", "Введите предмет, фамилию или аудиторию.")}
+                </section>
+              )}
               {searchData && (
                 <section className="panel results">
                   <div className="section-head">
@@ -924,45 +1164,42 @@ function App() {
                     <small>«{searchData.query}»</small>
                   </div>
                   {searchData.results.length > 0 ? (
-                    searchData.results.map((item, index) => (
-                      <div
-                        key={
-                          item.group_code +
-                          "-" +
-                          item.weekday_index +
-                          "-" +
-                          item.pair_number +
-                          "-" +
-                          index
-                        }
-                        className="result-row"
-                      >
-                        <div>
-                          <b>{item.day_of_week}</b>
-                          <small>Пара {item.pair_number}</small>
-                        </div>
-                        <div>
-                          <strong>{item.subject}</strong>
-                          <small>
-                            {item.teacher ?? "Преподаватель не указан"} ·{" "}
-                            {item.group_code} ·{" "}
-                            {item.room_raw_code ?? "Аудитория не указана"}
-                          </small>
-                        </div>
-                        <b className="result-time">
-                          {timeLabel(item.start_time, item.end_time)}
-                        </b>
-                        <button
-                          className="link-button"
-                          onClick={() => openGroup(item.group_code)}
-                        >
-                          Открыть группу ↗
-                        </button>
-                      </div>
-                    ))
+                    <div className="lesson-list">
+                      {searchData.results.map((item, index) => (
+                        <article key={item.group_code + "-" + index} className="lesson">
+                          <div className="lesson-time">
+                            <span>{item.day_of_week}</span>
+                            <small>
+                              {item.start_time
+                                ? timeLabel(item.start_time, item.end_time)
+                                : "Пара " + item.pair_number}
+                            </small>
+                          </div>
+                          <div className="lesson-card">
+                            <Icon name={subjectIcon(item.subject)} />
+                            <div className="lesson-info">
+                              <strong>{item.subject}</strong>
+                              <span>{item.teacher ?? "Преподаватель не указан"}</span>
+                              <span>{item.group_code}</span>
+                            </div>
+                            <div className="room-pill">
+                              <Icon name="pin" />
+                              {item.room_raw_code ?? "Не указана"}
+                            </div>
+                            <button
+                              className="link-button"
+                              onClick={() => openGroup(item.group_code)}
+                            >
+                              Открыть группу
+                              <Icon name="right" />
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   ) : (
                     <div className="empty-day">
-                      <strong>Ничего не найдено</strong>
+                      <strong>Таких пар нет</strong>
                       <small>Попробуйте изменить запрос или выбрать другое поле.</small>
                     </div>
                   )}
@@ -981,7 +1218,7 @@ function App() {
               </div>
               <form
                 className="tool-form"
-                onSubmit={checkRoom}
+                onSubmit={(event) => checkRoom(event, roomDate)}
               >
                 <label className="grow">
                   <span>Код аудитории из расписания</span>
@@ -998,7 +1235,9 @@ function App() {
                     min={MIN_DATE}
                     type="date"
                     value={roomDate}
-                    onChange={(event) => setRoomDate(event.target.value)}
+                    onChange={(event) => {
+                      if (event.target.value) setRoomDate(event.target.value);
+                    }}
                   />
                 </label>
                 <button
@@ -1006,14 +1245,15 @@ function App() {
                   disabled={!roomCode.trim() || loading}
                   type="submit"
                 >
-                  Проверить →
+                  <Icon name="search" />
+                  Проверить
                 </button>
               </form>
               <p className="form-hint">
                 Пробелы и дефисы не влияют на поиск. Если указан только номер аудитории,
                 будут показаны совпадения во всех корпусах.
               </p>
-              {roomData && (
+              {roomData?.date === roomDate && (
                 <section className="panel results">
                   <div className="section-head">
                     <div>
@@ -1022,51 +1262,7 @@ function App() {
                     </div>
                     <small>{roomData.matches.length} аудиторий</small>
                   </div>
-                  {roomData.matches.length > 0 ? (
-                    roomData.matches.map((match) => (
-                      <div
-                        key={match.room_normalized_code}
-                        className="room-block"
-                      >
-                        <div className="room-head">
-                          <div>
-                            <h3>{match.building_label ?? match.room_normalized_code}</h3>
-                            <small>
-                              {match.building_address ??
-                                (match.address_status === "missing_address"
-                                  ? "Адрес на сайте корпусов не найден"
-                                  : match.address_status === "unknown_building"
-                                    ? "Корпус не распознан"
-                                    : "Адрес не указан")}
-                            </small>
-                          </div>
-                          <span>{match.lessons.length} занятий</span>
-                        </div>
-                        {match.lessons.map((lesson, index) => (
-                          <div
-                            key={
-                              lesson.group_code + "-" + lesson.pair_number + "-" + index
-                            }
-                            className="room-row"
-                          >
-                            <b>{lesson.start_time ?? "Пара " + lesson.pair_number}</b>
-                            <span>{lesson.subject}</span>
-                            <button
-                              className="link-button"
-                              onClick={() => openGroup(lesson.group_code)}
-                            >
-                              {lesson.group_code} ↗
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ))
-                  ) : (
-                    <div className="empty-day">
-                      <strong>Аудитория свободна</strong>
-                      <small>Занятий на выбранную дату не найдено.</small>
-                    </div>
-                  )}
+                  {roomList(roomDate)}
                 </section>
               )}
             </>
@@ -1127,7 +1323,11 @@ function App() {
                                 (info?.parity === "odd" ? " odd" : "") +
                                 (info?.parity === "even" ? " even" : "")
                               }
-                              onClick={() => chooseDate(value)}
+                              onClick={() => {
+                                setDate(value);
+                                setRoomDate(value);
+                                setRoomData(null);
+                              }}
                             >
                               <b>{index + 1}</b>
                               <small>
@@ -1158,19 +1358,20 @@ function App() {
                   className="primary"
                   onClick={() => chooseDate(date)}
                 >
-                  Открыть расписание →
+                  <Icon name="calendar" />
+                  Открыть расписание
                 </button>
               </div>
               <section className="panel calendar-room">
                 <div className="section-head">
                   <div>
                     <span className="eyebrow">ПРОВЕРКА ЗАНЯТОСТИ</span>
-                    <h2>Найти свободную аудиторию</h2>
+                    <h2>Занятость аудитории</h2>
                   </div>
                 </div>
                 <form
                   className="tool-form"
-                  onSubmit={checkRoom}
+                  onSubmit={(event) => checkRoom(event, date)}
                 >
                   <label className="grow">
                     <span>Код аудитории из файла</span>
@@ -1185,58 +1386,13 @@ function App() {
                     disabled={!roomCode.trim() || loading}
                     type="submit"
                   >
-                    Проверить на выбранную дату →
+                    <Icon name="search" />
+                    Проверить на выбранную дату
                   </button>
                 </form>
-                {roomData && (
+                {roomData?.date === date && (
                   <div className="calendar-room-results">
-                    {roomData.matches.length > 0 ? (
-                      roomData.matches.map((match) => (
-                        <div
-                          key={match.room_normalized_code}
-                          className="room-block"
-                        >
-                          <div className="room-head">
-                            <div>
-                              <h3>
-                                {match.building_label ?? match.room_normalized_code}
-                              </h3>
-                              <small>
-                                {match.building_address ??
-                                  (match.address_status === "missing_address"
-                                    ? "Адрес на сайте корпусов не найден"
-                                    : match.address_status === "unknown_building"
-                                      ? "Корпус не распознан"
-                                      : "Адрес не указан")}
-                              </small>
-                            </div>
-                            <span>{match.lessons.length} занятий</span>
-                          </div>
-                          {match.lessons.map((lesson, index) => (
-                            <div
-                              key={
-                                lesson.group_code + "-" + lesson.pair_number + "-" + index
-                              }
-                              className="room-row"
-                            >
-                              <b>{lesson.start_time ?? "Пара " + lesson.pair_number}</b>
-                              <span>{lesson.subject}</span>
-                              <button
-                                className="link-button"
-                                onClick={() => openGroup(lesson.group_code)}
-                              >
-                                {lesson.group_code} ↗
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="empty-day">
-                        <strong>Занятий не найдено</strong>
-                        <small>На выбранную дату аудитория свободна.</small>
-                      </div>
-                    )}
+                    {roomList(date)}
                   </div>
                 )}
               </section>
@@ -1256,16 +1412,19 @@ function App() {
                 <>
                   <div className="qa-stats">
                     <div>
+                      <Icon name="info" />
                       <span>Отложенные ячейки</span>
                       <b>{qa.deferred_cells_count}</b>
                       <small>Требуют проверки</small>
                     </div>
                     <div>
+                      <Icon name="book" />
                       <span>Файлы не взяты</span>
                       <b>{qa.rejected_files_count}</b>
                       <small>Не включены в расписание</small>
                     </div>
                     <div>
+                      <Icon name="chart" />
                       <span>Причин откладывания</span>
                       <b>{Object.keys(qa.deferred_by_reason).length}</b>
                       <small>Категории QA</small>
@@ -1339,7 +1498,7 @@ function App() {
                             rel="noreferrer"
                             target="_blank"
                           >
-                            Открыть исходный файл ↗
+                            Открыть исходный файл
                           </a>
                         </details>
                       ))
@@ -1370,7 +1529,7 @@ function App() {
                             rel="noreferrer"
                             target="_blank"
                           >
-                            Источник ↗
+                            Источник
                           </a>
                         </div>
                       ))
@@ -1382,9 +1541,56 @@ function App() {
               )}
             </>
           )}
+          {tab === "settings" && (
+            <>
+              <div className="intro">
+                <h1>Настройки</h1>
+                <p>Что показывать при открытии. Сохраняется в этом браузере.</p>
+              </div>
+              <section className="panel settings">
+                <label>
+                  <span>Моя группа</span>
+                  <select
+                    value={settings.group ?? ""}
+                    onChange={(event) =>
+                      saveSettings({...settings, group: event.target.value || undefined})
+                    }
+                  >
+                    <option value="">Первая в списке</option>
+                    {groups.map((item) => (
+                      <option key={item.group_code} value={item.group_code}>
+                        {item.group_code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Вид расписания</span>
+                  <select
+                    value={settings.mode ?? "day"}
+                    onChange={(event) =>
+                      saveSettings({
+                        ...settings,
+                        mode: event.target.value as "day" | "group",
+                      })
+                    }
+                  >
+                    <option value="day">День</option>
+                    <option value="group">Группа</option>
+                  </select>
+                </label>
+              </section>
+            </>
+          )}
           <footer>
             Сервис просмотра расписания · ТГУ{" "}
-            <span>Данные опубликованного расписания института</span>
+            <a
+              href="https://tsutmb.ru/institutes/culture/obuchenie/raspisanie/"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Источник расписания
+            </a>
           </footer>
         </div>
       </main>
