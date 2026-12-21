@@ -2661,3 +2661,235 @@ footer span {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Sidebar refinement based on the approved TGU reference.
+   Scope intentionally limited to the left navigation panel. */
+.sidebar {
+  position: fixed;
+  inset: 24px auto 24px 24px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 184px;
+  min-height: 0;
+  padding: 46px 12px 26px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 27px;
+  background: linear-gradient(180deg, #d7e9f9 0%, #c9e0f4 100%);
+  box-shadow: 0 8px 26px rgba(67, 100, 150, 0.09);
+  color: #1d2e50;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 0 0 auto;
+  margin: 0 0 53px;
+  padding: 0 8px;
+  color: #172746;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  font-size: 0;
+}
+
+.brand-mark::after {
+  content: "🎓";
+  display: block;
+  color: #263b63;
+  font-size: 27px;
+  line-height: 1;
+  filter: grayscale(1);
+}
+
+.brand > span:last-child {
+  display: block;
+}
+
+.brand b {
+  display: block;
+  font-size: 0;
+  line-height: 1;
+}
+
+.brand b::after {
+  content: "ТГУ";
+  color: #172746;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.brand small,
+.nav-caption {
+  display: none;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 49px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  box-shadow: none;
+  color: #263a5c;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 550;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.nav-link:hover {
+  transform: translateX(1px);
+  background: rgba(255, 255, 255, 0.5);
+  color: #172746;
+}
+
+.nav-link.active {
+  border-color: rgba(198, 185, 255, 0.65);
+  box-shadow: 0 5px 13px rgba(151, 136, 222, 0.13);
+  background: linear-gradient(110deg, #d4caff 0%, #c7c3ff 100%);
+  color: #202d53;
+}
+
+.nav-link span {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  flex: 0 0 22px;
+  color: #30496f;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.nav-link.active span {
+  color: #354477;
+}
+
+.sidebar-bottom {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 17px;
+  border-top: 1px solid rgba(91, 123, 164, 0.16);
+}
+
+.source-status {
+  gap: 9px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.42);
+  padding: 11px 9px;
+  color: #385273;
+}
+
+.source-status b {
+  color: #30496c;
+  font-size: 10px;
+}
+
+.source-status small {
+  color: #7189a8;
+  font-size: 9px;
+}
+
+.sidebar-bottom > a {
+  padding: 2px 8px;
+  color: #506b8d;
+  font-size: 10px;
+}
+
+.main {
+  margin-left: 232px;
+}
+
+@media (width <= 1100px) and (width > 820px) {
+  .sidebar {
+    inset: 18px auto 18px 18px;
+    width: 176px;
+    padding-inline: 10px;
+  }
+
+  .main {
+    margin-left: 212px;
+  }
+}
+
+@media (width <= 820px) {
+  .sidebar {
+    position: sticky;
+    inset: 0 0 auto;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    padding: 12px 14px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .brand {
+    margin: 0 0 10px;
+    padding: 0 3px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .brand-mark::after {
+    font-size: 21px;
+  }
+
+  .brand b::after {
+    font-size: 19px;
+  }
+
+  .sidebar nav {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    width: auto;
+    min-height: 40px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .main {
+    margin-left: 0;
+  }
+}
